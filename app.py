@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from database import get_connection, init_db, insert_complaint
-from diagnostics import DIAGNOSES, display_status
+from diagnostics import DIAGNOSES, DNS_FAILURES, OK, display_status
 from incidents import GAP_SECONDS, MIN_DOWNTIME_SECONDS, analyze_samples
 from monitor import BACKUP_TARGET, INTERNET_TARGET, ROUTER_IP
 
@@ -69,7 +69,22 @@ def probe_text(result, rtt):
     labels = {"OK": "Merespons", "TIDAK_MERESPONS": "Tidak merespons",
               "GAGAL_KIRIM": "Gagal dikirim / tujuan tak terjangkau",
               "ERROR_UKUR": "Pengukuran bermasalah"}
-    return f"{rtt:g} ms" if rtt is not None else labels[result]
+    return f"{rtt:g} ms" if rtt is not None else labels.get(result, result)
+
+
+def show_alternate_route(row):
+    if row["router_result"] == OK:
+        st.write("Router kos menjawab dari laptop ini.")
+    elif row["router_result"] is not None:
+        st.write("Router kos belum berhasil diukur dari laptop ini.")
+    web_results = (row["web_a_result"], row["web_b_result"])
+    if OK in web_results:
+        st.write("Akses web dari laptop ini berhasil melalui jalur yang sedang aktif.")
+    elif all(result in DNS_FAILURES for result in web_results):
+        st.write("Kedua nama situs uji gagal ditemukan lewat pengaturan jaringan laptop saat ini.")
+    else:
+        st.write("Akses web dari laptop ini belum berhasil melalui jalur yang sedang aktif.")
+    st.caption("Status akses internet langsung dari Wi-Fi kos masih belum diketahui.")
 
 
 def show_latency(rows, timestamps):
@@ -119,7 +134,16 @@ def incident_record(incident):
 
 prepare_database()
 st.title("Pemantauan Wi-Fi PTS Kost")
-st.caption(f"Titik pantau laptop · Gateway terkonfigurasi {ROUTER_IP}")
+st.caption("Hasil pemeriksaan dari laptop ini. Bandingkan dengan HP atau laptop lain jika ada keluhan.")
+with st.expander("Panduan saat Wi-Fi bermasalah"):
+    st.markdown(
+        "1. Cek apakah perangkat masih tersambung ke Wi-Fi kos. Matikan data seluler sementara "
+        "di HP pembanding agar tes memakai Wi-Fi.\n"
+        "2. Jika muncul opsi masuk ke jaringan, buka lewat pengaturan Wi-Fi dan pastikan halaman "
+        "itu milik jaringan kos.\n"
+        "3. Bila lebih dari satu perangkat gagal, catat jam, lantai, dan gejala. "
+        "Unduh ringkasan di tab **Laporan** untuk petugas kos."
+    )
 
 with st.sidebar:
     hours = st.selectbox("Rentang tampilan", [6, 24, 48], index=1, format_func=lambda n: f"{n} jam")
@@ -153,41 +177,48 @@ def show_dashboard():
         age = int((now - timestamps[-1]).total_seconds())
         diagnosis = DIAGNOSES[codes[-1]]
         if age > GAP_SECONDS:
-            st.warning(f"Data terbaru belum masuk selama {age} detik. Cek terminal monitor.py.")
-        elif history.pending_seconds is not None:
-            st.info(f"Kegagalan sedang diamati ({history.pending_seconds} detik sejak sampel gagal pertama).")
+            st.warning(f"Pemantauan terjeda. Sampel terakhir {age} detik lalu. Buka Mulai.cmd jika terminal pemantau tertutup.")
+        else:
+            if codes[-1] == "WEB_OK":
+                st.success(diagnosis.title)
+            else:
+                st.warning(diagnosis.title)
+            st.write(diagnosis.evidence)
+            if codes[-1] in ("ALTERNATE_ROUTE", "OTHER_NETWORK"):
+                show_alternate_route(latest)
+            st.markdown(f"**Yang bisa kamu lakukan**  \n{diagnosis.action}")
+        if history.pending_seconds is not None:
+            st.caption(f"Gejala teramati selama {history.pending_seconds} detik. Kejadian dicatat setelah 60 detik.")
         elif history.incidents and history.incidents[-1].state in ("Berlangsung", "Menunggu konfirmasi pulih"):
             incident = history.incidents[-1]
-            st.warning(f"{incident.state} sejak {incident.started_at:%H:%M:%S} · {DIAGNOSES[incident.diagnosis_code].title}")
+            st.warning(f"{incident.state} sejak {incident.started_at:%H:%M:%S}.")
         st.caption(f"Sampel terakhir {timestamps[-1]:%d/%m/%Y %H:%M:%S} · {diagnosis.title}")
-        st.write(diagnosis.evidence)
-        if age <= GAP_SECONDS and codes[-1] != "NORMAL":
-            st.write(diagnosis.action)
-        columns = st.columns(4)
-        probes = (
-            ("Gateway", "router_result", "router_ping"),
-            (INTERNET_TARGET, "internet_result", "internet_ping"),
-            (BACKUP_TARGET, "backup_result", "backup_ping"),
-        )
-        for col, (label, result, rtt) in zip(columns, probes):
-            col.markdown(f"**{label}**")
-            col.write(probe_text(latest[result], latest[rtt]))
-        columns[3].markdown("**TCP 443**")
-        columns[3].write(probe_text(latest["tcp_result"], None))
+        with st.expander("Rincian pemeriksaan"):
+            st.write(f"Gateway kos {ROUTER_IP}")
+            st.dataframe([{
+                "Rute laptop": latest["route_result"],
+                "Ping router": probe_text(latest["router_result"], latest["router_ping"]),
+                "Ping 1.1.1.1": probe_text(latest["internet_result"], latest["internet_ping"]),
+                "Ping 8.8.8.8": probe_text(latest["backup_result"], latest["backup_ping"]),
+                "TCP 443": latest["tcp_result"],
+                "HTTP tes login": latest["portal_result"],
+                "HTTPS Google": latest["web_a_result"],
+                "HTTPS Cloudflare": latest["web_b_result"],
+            }], hide_index=True)
     else:
-        st.warning("Belum ada sampel di rentang tampilan. Jalankan monitor.py di terminal terpisah.")
+        st.info("Belum ada sampel di rentang tampilan. Jalankan Mulai.cmd dan tunggu pemeriksaan pertama.")
 
     incidents_tab, graph_tab, complaints_tab, report_tab = st.tabs(
-        ["Riwayat downtime", "Pengukuran", "Keluhan", "Laporan pengelola"]
+        ["Riwayat gangguan", "Pengukuran", "Keluhan", "Laporan"]
     )
     with incidents_tab:
         st.caption(
-            f"Downtime tercatat setelah sampel gagal beruntun mencakup minimal {MIN_DOWNTIME_SECONDS} detik. "
+            f"Gangguan akses tercatat setelah sampel gagal beruntun mencakup minimal {MIN_DOWNTIME_SECONDS} detik. "
             "Pemulihan memerlukan dua sampel yang menunjukkan akses kembali. "
             "Durasi dihitung dari sampel dalam rentang tampilan."
         )
         c1, c2, c3 = st.columns(3)
-        c1.metric("Downtime terkonfirmasi", len(history.incidents))
+        c1.metric("Gangguan akses tercatat", len(history.incidents))
         c2.metric("Kegagalan singkat yang kembali normal", history.short_failures)
         c3.metric("Jeda sampel", len(history.gaps))
         if history.incidents:
@@ -220,8 +251,8 @@ def show_dashboard():
         lines = [
             "LAPORAN PEMANTAUAN WI-FI PTS KOST",
             f"Rentang tampilan {hours} jam · waktu lokal laptop",
-            f"Downtime terkonfirmasi {len(history.incidents)} kejadian",
-            f"Total durasi downtime teramati {format_duration(sum(item.observed_seconds for item in history.incidents))}",
+            f"Gangguan akses tercatat {len(history.incidents)} kejadian",
+            f"Total durasi gangguan teramati {format_duration(sum(item.observed_seconds for item in history.incidents))}",
             f"Kegagalan singkat yang kembali normal {history.short_failures} kejadian",
             f"Jeda pengukuran terdeteksi {len(history.gaps)}",
             f"Sampel dengan bukti terbatas {counts['LEGACY_UNCERTAIN'] + counts['PROBE_ERROR']}",
@@ -232,7 +263,7 @@ def show_dashboard():
         else:
             lines.append("Belum ada sampel dalam rentang ini.")
         if history.incidents:
-            lines.append("Rincian hingga lima downtime terakhir")
+            lines.append("Rincian hingga lima gangguan terakhir")
         for incident in history.incidents[-5:]:
             diagnosis = DIAGNOSES[incident.diagnosis_code]
             recovery = f" · pulih {incident.recovered_at:%d/%m %H:%M:%S}" if incident.recovered_at else ""
@@ -244,7 +275,9 @@ def show_dashboard():
                 incident_record(incident)["Pola sampel"],
                 diagnosis.action,
             ])
-        st.code("\n".join(lines), language=None)
+        report = "\n".join(lines)
+        st.download_button("Unduh ringkasan untuk petugas", report, "laporan-wifi.txt", "text/plain")
+        st.code(report, language=None)
 
 
 show_dashboard()

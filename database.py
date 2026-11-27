@@ -39,6 +39,10 @@ def init_db():
             "backup_ping": "REAL",
             "backup_result": "TEXT",
             "tcp_result": "TEXT",
+            "route_result": "TEXT",
+            "portal_result": "TEXT",
+            "web_a_result": "TEXT",
+            "web_b_result": "TEXT",
         }
         for name, column_type in probe_columns.items():
             if name not in existing_columns:
@@ -66,7 +70,8 @@ def init_db():
 def insert_ping_log(
     router_ping, internet_ping, status, *, timestamp=None,
     router_result=None, internet_result=None, backup_ping=None,
-    backup_result=None, tcp_result=None,
+    backup_result=None, tcp_result=None, route_result=None,
+    portal_result=None, web_a_result=None, web_b_result=None,
 ):
     """Menyimpan hasil probe dalam satu sampel."""
     conn = get_connection()
@@ -76,11 +81,13 @@ def insert_ping_log(
                 """
                 INSERT INTO ping_logs (
                     timestamp, router_ping, internet_ping, status,
-                    router_result, internet_result, backup_ping, backup_result, tcp_result
-                ) VALUES (COALESCE(?, datetime('now', 'localtime')), ?, ?, ?, ?, ?, ?, ?, ?)
+                    router_result, internet_result, backup_ping, backup_result, tcp_result,
+                    route_result, portal_result, web_a_result, web_b_result
+                ) VALUES (COALESCE(?, datetime('now', 'localtime')), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (timestamp, router_ping, internet_ping, status,
-                 router_result, internet_result, backup_ping, backup_result, tcp_result),
+                 router_result, internet_result, backup_ping, backup_result, tcp_result,
+                 route_result, portal_result, web_a_result, web_b_result),
             )
     finally:
         conn.close()

@@ -1,17 +1,23 @@
 # Pencatat gangguan Wi-Fi PTS Kost
 
-Proyek ET4132 untuk penghuni PTS Kost, Cisitu. Pencatat berjalan di satu laptop Windows dan menunjukkan tindakan yang bisa dicoba penghuni saat akses Wi-Fi bermasalah.
+Proyek ET4132 untuk penghuni PTS Kost, Cisitu. Situs mengecek akses web dari perangkat penghuni. Pencatat Windows menyediakan riwayat dan pengukuran tambahan untuk tim proyek.
 
-[Panduan penghuni](https://wifi-logger-kos.vercel.app)
+## Cek dari browser
 
-## Pakai tanpa terminal VS Code
+Buka [Cek Wi-Fi PTS Kost](https://wifi-logger-kos.vercel.app) dari HP atau laptop yang tersambung ke Wi-Fi kos. Matikan data seluler sementara di HP. Pemeriksaan otomatis mencoba dua layanan HTTPS. Tombol **Cek ulang** mengulangi pengukuran dan **Salin hasil** menyiapkan ringkasan untuk petugas.
+
+Browser menguji jalur aktif perangkat, sehingga hasil VPN dan data seluler dapat berbeda dari akses Wi-Fi kos langsung. Pemeriksaan web tidak bisa membaca SSID, mengirim ping ke router, atau menentukan penyebab gangguan ISP. Layanan pembanding adalah DNS publik Cloudflare melalui HTTPS. Responsnya menunjukkan keterjangkauan layanan itu dari browser, bukan hasil tes resolver bawaan perangkat.
+
+Buka situs sekali saat internet tersedia. Setelah halaman menyatakan siap dipakai offline, browser dapat menampilkan ulang halaman dan panduan dari cache. Permintaan pengukuran tetap menuju jaringan. Situs tidak menyimpan laporan penghuni ke server.
+
+## Pencatat Windows untuk tim proyek
 
 1. Pasang Python 3.11 atau lebih baru dengan Python Launcher, lalu ekstrak ZIP proyek.
 2. Sambungkan laptop ke internet dan klik dua kali **Mulai.cmd**. Aplikasi memasang dependensi pada pemakaian pertama.
 3. Sambungkan laptop ke Wi-Fi PTS Kost, lalu buka [dashboard lokal](http://127.0.0.1:8501) di laptop yang sama. Dashboard terbuka otomatis saat aplikasi siap.
 4. Selama memantau, biarkan laptop menyala dan jendela terminal terbuka. Tekan **Ctrl+C** untuk berhenti.
 
-Sesudah terpasang, dashboard tetap dapat dibuka saat internet kos putus. Simpan alamat lokal di bookmark. Panduan juga tersedia offline dengan membuka `web/index.html`. Catat keluhan dari bilah samping untuk mencocokkan jam, lantai, perangkat, gejala, dan dampak. Unduh ringkasan dari tab **Laporan** untuk petugas.
+Sesudah terpasang, dashboard tetap dapat dibuka saat internet kos putus. Simpan alamat lokal di bookmark. Catat keluhan dari bilah samping untuk mencocokkan jam, lantai, perangkat, gejala, dan dampak. Unduh ringkasan dari tab **Laporan** untuk petugas.
 
 ## Cara membaca hasil
 
@@ -44,9 +50,9 @@ py -3 -m venv .venv
 | `diagnostics.py` | Mengubah kombinasi bukti menjadi indikasi dan langkah pemeriksaan |
 | `database.py`, `incidents.py` | Simpan sampel di SQLite dan susun riwayat kejadian |
 | `app.py` | Status, keluhan, grafik, dan laporan lokal |
-| `web/` | Panduan statis yang dipublikasikan melalui Vercel |
+| `web/` | Pemeriksaan browser, panduan penghuni, dan cache halaman offline di Vercel |
 
-Gateway bawaan `172.16.10.1`. Untuk pengembangan di jaringan lain, atur `WIFI_LOG_ROUTER` ke gateway IPv4 jaringan uji. Database default ada di `data/wifi_log.db`. Jika memindahkan database versi repo ini, tutup pencatat dahulu dan simpan cadangan. Skema memperbarui kolom probe saat aplikasi dibuka. Saat rute target berbeda karena VPN atau koneksi lain, dashboard tetap menampilkan hasil tes laptop dan respons router bila bisa diukur. Sampel tersebut dipisahkan dari perhitungan gangguan Wi-Fi kos. Website berisi panduan. Data dan keluhan disimpan di laptop.
+Gateway bawaan `172.16.10.1`. Untuk pengembangan di jaringan lain, atur `WIFI_LOG_ROUTER` ke gateway IPv4 jaringan uji. Database default ada di `data/wifi_log.db`. Jika memindahkan database versi repo ini, tutup pencatat dahulu dan simpan cadangan. Skema memperbarui kolom probe saat aplikasi dibuka. Saat rute target berbeda karena VPN atau koneksi lain, dashboard tetap menampilkan hasil tes laptop dan respons router bila bisa diukur. Sampel tersebut dipisahkan dari perhitungan gangguan Wi-Fi kos. Data pencatat dan keluhan disimpan di laptop.
 
 ## Dasar diagnosis
 

@@ -3,75 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Panduan penghuni PTS Kost saat Wi-Fi bermasalah dan cara memakai pencatat lokal.">
-  <title>Panduan Wi-Fi PTS Kost</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#f9faf6">
+  <meta name="description" content="Cek akses internet dari HP atau laptop saat Wi-Fi PTS Kost bermasalah.">
+  <title>Cek Wi-Fi PTS Kost</title>
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script type="module" src="/cek.js?v=1"></script>
 </head>
 <body>
   <header>
     <nav aria-label="Navigasi utama">
-      <a class="brand" href="./">PTS Kost <span>/</span> Panduan Wi-Fi</a>
-      <a href="https://github.com/dnaufal26/wifi-logger-kos/tree/progres-3-handover">Kode proyek ↗</a>
+      <a class="brand" href="/">PTS Kost <span>/</span> Cek Wi-Fi</a>
+      <a href="#panduan">Panduan</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <p class="eyebrow">Panduan penghuni</p>
-      <h1>Wi-Fi kos bermasalah?</h1>
-      <p class="intro">Cari tahu apa yang bisa diperiksa sendiri, kapan perlu masuk ulang, dan apa yang perlu dikirim ke petugas kos.</p>
-      <div class="actions">
-        <a class="button" href="http://127.0.0.1:8501">Buka dashboard lokal</a>
-        <a class="secondary" href="#pasang">Pasang pencatat</a>
-      </div>
-      <p class="note">Buka dashboard di laptop Windows yang menjalankan pencatat. Setelah pemasangan, dashboard bisa dibuka walau internet putus.</p>
+    <section class="hero" aria-labelledby="judul">
+      <h1 id="judul">Cek Wi-Fi kos</h1>
+      <p class="intro">Sambungkan HP atau laptop ke Wi-Fi kos. Di HP, matikan data seluler sementara agar hasil cek memakai Wi-Fi.</p>
     </section>
 
-    <section class="section" aria-labelledby="periksa">
-      <h2 id="periksa">Yang bisa kamu lakukan</h2>
+    <section class="panel" aria-labelledby="judul-hasil">
+      <div class="result" id="result" data-state="waiting" aria-live="polite" aria-atomic="true">
+        <h2 id="judul-hasil">Menyiapkan pemeriksaan</h2>
+        <p id="result-text">Halaman akan menguji koneksi dari perangkat ini.</p>
+      </div>
+      <dl class="probes">
+        <div><dt>Situs PTS Kost</dt><dd id="kost-result">Menunggu</dd></div>
+        <div><dt>Layanan pembanding</dt><dd id="reference-result">Menunggu</dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="button" id="retry" disabled>Cek ulang</button>
+        <button type="button" class="secondary" id="copy" disabled>Salin hasil</button>
+        <time id="checked-at"></time>
+      </div>
+      <p id="copy-note" class="note" role="status" hidden></p>
+      <textarea id="report" aria-label="Ringkasan hasil untuk disalin" rows="5" readonly hidden></textarea>
+      <noscript><p>Aktifkan JavaScript untuk memeriksa koneksi. Panduan di bawah tetap bisa dibaca.</p></noscript>
+    </section>
+
+    <p id="offline-note" class="note">Buka halaman sekali saat internet tersedia agar browser dapat menyiapkannya untuk dipakai saat offline.</p>
+
+    <section class="section" id="panduan" aria-labelledby="judul-panduan">
+      <h2 id="judul-panduan">Kalau masih bermasalah</h2>
       <dl class="checklist">
         <div>
-          <dt>Laptop belum tersambung</dt>
-          <dd>Pilih Wi-Fi kos di pengaturan jaringan. Coba dengan HP di tempat yang sama dan matikan data seluler selama tes.</dd>
+          <dt>Cek Wi-Fi dan halaman masuk</dt>
+          <dd>Di pengaturan jaringan, pastikan Wi-Fi kos dipilih. Jika muncul opsi <strong>Masuk ke jaringan</strong>, buka dari pengaturan Wi-Fi, lalu cek ulang.</dd>
         </div>
         <div>
-          <dt>Tes internet memakai jalur lain</dt>
-          <dd>VPN bisa membawa tes lewat jalur berbeda. Lihat hasil router dan web di dashboard. Jika VPN wajib aktif, cek dari HP yang memakai Wi-Fi kos tanpa VPN atau data seluler.</dd>
+          <dt>Cek VPN atau perangkat lain</dt>
+          <dd>Jika VPN aktif, cek ulang setelah menjedanya bila diizinkan, atau gunakan HP yang memakai Wi-Fi kos tanpa VPN dan data seluler.</dd>
         </div>
         <div>
-          <dt>Wi-Fi mungkin meminta masuk</dt>
-          <dd>Lihat apakah pengaturan Wi-Fi menampilkan opsi masuk. Pastikan halaman masuk berasal dari jaringan kos sebelum mengisi apa pun.</dd>
-        </div>
-        <div>
-          <dt>Alamat situs gagal ditemukan</dt>
-          <dd>Coba dua situs berbeda, lalu ulangi dari HP pada Wi-Fi yang sama. Jika sama-sama gagal, catat jam dan laporkan hasil DNS.</dd>
-        </div>
-        <div>
-          <dt>Router merespons, internet belum terjangkau</dt>
-          <dd>Jika perangkat lain juga gagal, kirim jam dan lantai ke petugas. Minta petugas memeriksa indikator internet pada router atau modem sebelum menghubungi penyedia.</dd>
-        </div>
-        <div>
-          <dt>Pemantauan terjeda</dt>
-          <dd>Cek apakah laptop tertidur atau terminal tertutup. Buka kembali Mulai.cmd untuk melanjutkan pencatatan.</dd>
+          <dt>Laporkan jika beberapa perangkat gagal</dt>
+          <dd>Gunakan <strong>Salin hasil</strong>, tambahkan lantai dan gejala, lalu kirim ke petugas. Minta petugas memeriksa router atau modem bila gangguan berlanjut.</dd>
         </div>
       </dl>
     </section>
 
-    <section class="section" id="pasang" aria-labelledby="judul-pasang">
-      <h2 id="judul-pasang">Pasang sekali di laptop Windows</h2>
-      <ol>
-        <li>Pasang <a href="https://www.python.org/downloads/windows/">Python 3.11 atau lebih baru</a> dengan Python Launcher.</li>
-        <li><a href="https://github.com/dnaufal26/wifi-logger-kos/archive/refs/heads/progres-3-handover.zip">Unduh ZIP proyek</a>, lalu ekstrak ke folder biasa.</li>
-        <li>Dengan internet tersedia, klik dua kali <strong>Mulai.cmd</strong>. Tunggu sampai dashboard terbuka. Selama pengukuran, biarkan laptop menyala dan terminal terbuka.</li>
-      </ol>
-    </section>
-
-    <section class="section support" aria-labelledby="lapor">
-      <h2 id="lapor">Kalau perlu lapor</h2>
-      <p>Isi keluhan dari dashboard. Catat jam mulai, lantai, perangkat yang terdampak, serta aktivitas yang terganggu. Buka tab <strong>Laporan</strong> dan unduh ringkasan untuk dikirim ke petugas kos.</p>
-      <p>Hasil pemeriksaan berasal dari satu laptop. Bandingkan dengan perangkat lain sebelum menyimpulkan cakupan gangguan.</p>
-    </section>
+    <details class="section details">
+      <summary>Apa yang diperiksa?</summary>
+      <p>Browser mengirim dua permintaan HTTPS dari perangkat ini. Satu ke situs ini dan satu ke layanan publik Cloudflare. Angka milidetik menunjukkan waktu respons permintaan web.</p>
+      <p>Nama Wi-Fi, status VPN, ping router, dan penyebab gangguan ISP tidak tersedia melalui tes browser ini. Hasil memakai jalur internet yang sedang dipilih perangkat.</p>
+    </details>
   </main>
-  <footer>Proyek ET4132 · PTS Kost, Cisitu</footer>
+
+  <footer>
+    <span>Proyek ET4132 · PTS Kost, Cisitu</span>
+    <a href="https://github.com/dnaufal26/wifi-logger-kos/tree/progres-3-handover">Kode proyek</a>
+  </footer>
 </body>
 </html>

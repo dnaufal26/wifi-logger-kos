@@ -11,7 +11,7 @@ from diagnostics import DIAGNOSES, DNS_FAILURES, OK, display_status
 from incidents import GAP_SECONDS, MIN_DOWNTIME_SECONDS, analyze_samples
 from monitor import BACKUP_TARGET, INTERNET_TARGET, ROUTER_IP
 
-st.set_page_config(page_title="Pemantauan Wi-Fi PTS Kost", page_icon="📶", layout="wide")
+st.set_page_config(page_title="Pemantauan Wi-Fi PTS Kost", page_icon="📶", layout="wide", initial_sidebar_state="expanded")
 
 
 @st.cache_resource
@@ -133,19 +133,23 @@ def incident_record(incident):
 
 
 prepare_database()
+st.caption("PTS KOST · PEMANTAU LOKAL")
 st.title("Pemantauan Wi-Fi PTS Kost")
-st.caption("Hasil pemeriksaan dari laptop ini. Bandingkan dengan HP atau laptop lain jika ada keluhan.")
-with st.expander("Panduan saat Wi-Fi bermasalah"):
+st.write("Lihat pemeriksaan terbaru dan langkah yang bisa dicoba dari lokasi ini.")
+with st.expander("Cara mengecek saat internet putus"):
     st.markdown(
-        "1. Cek apakah perangkat masih tersambung ke Wi-Fi kos. Matikan data seluler sementara "
-        "di HP pembanding agar tes memakai Wi-Fi.\n"
-        "2. Jika muncul opsi masuk ke jaringan, buka lewat pengaturan Wi-Fi dan pastikan halaman "
-        "itu milik jaringan kos.\n"
-        "3. Bila lebih dari satu perangkat gagal, catat jam, lantai, dan gejala. "
-        "Unduh ringkasan di tab **Laporan** untuk petugas kos."
+        "1. Di laptop pemantau, buka alamat lokal yang ditampilkan pencatat. "
+        "Alamat bawaan **http://127.0.0.1:8501**. Pencatat dan dashboard perlu tetap berjalan.\n"
+        "2. Baca **Status terbaru** dan jam sampel. Jika pemantauan terjeda, buka `Mulai.cmd` lagi. "
+        "Cek perangkat masih tersambung ke Wi-Fi kos.\n"
+        "3. Bandingkan dengan HP di lokasi yang sama. Gunakan Wi-Fi kos tanpa data seluler. "
+        "Jika beralih ke VPN atau jaringan lain, hasil tes bisa ikut berubah.\n"
+        "4. Catat lantai, jam, dan gejala. Unduh ringkasan dari tab **Laporan** untuk petugas."
     )
 
 with st.sidebar:
+    st.header("Pusat pemantauan")
+    st.caption("Atur rentang riwayat dan simpan keluhan dari perangkat yang terdampak.")
     hours = st.selectbox("Rentang tampilan", [6, 24, 48], index=1, format_func=lambda n: f"{n} jam")
     auto_refresh = st.checkbox("Perbarui dashboard tiap 5 detik", value=True)
     st.button("Muat ulang data")
@@ -171,40 +175,52 @@ def show_dashboard():
     timestamps = [datetime.fromisoformat(row["timestamp"]) for row in rows]
     codes = [display_status(row) for row in rows]
     history = analyze_samples(zip(timestamps, codes), now)
-    st.caption(f"Dashboard terakhir membaca database pukul {now:%H:%M:%S}.")
     if rows:
         latest = rows[-1]
         age = int((now - timestamps[-1]).total_seconds())
         diagnosis = DIAGNOSES[codes[-1]]
-        if age > GAP_SECONDS:
-            st.warning(f"Pemantauan terjeda. Sampel terakhir {age} detik lalu. Buka Mulai.cmd jika terminal pemantau tertutup.")
-        else:
-            if codes[-1] == "WEB_OK":
-                st.success(diagnosis.title)
-            else:
-                st.warning(diagnosis.title)
-            st.write(diagnosis.evidence)
-            if codes[-1] in ("ALTERNATE_ROUTE", "OTHER_NETWORK"):
-                show_alternate_route(latest)
-            st.markdown(f"**Yang bisa kamu lakukan**  \n{diagnosis.action}")
+        with st.container(border=True):
+            left, right = st.columns([3, 2], gap="large")
+            with left:
+                st.subheader("Status terbaru")
+                if age > GAP_SECONDS:
+                    st.warning("Pemantauan terjeda")
+                    st.write("Cek apakah laptop tertidur atau pencatat berhenti. Buka Mulai.cmd untuk melanjutkan.")
+                else:
+                    if codes[-1] == "WEB_OK":
+                        st.success(diagnosis.title)
+                    else:
+                        st.warning(diagnosis.title)
+                    st.write(diagnosis.evidence)
+                    if codes[-1] in ("ALTERNATE_ROUTE", "OTHER_NETWORK"):
+                        show_alternate_route(latest)
+                st.caption(f"Sampel terakhir {timestamps[-1]:%d/%m/%Y %H:%M:%S} · waktu lokal laptop")
+            with right:
+                st.subheader("Langkah berikutnya")
+                if age > GAP_SECONDS:
+                    st.write("Tunggu sampel baru agar kondisi jaringan bisa diperiksa kembali.")
+                else:
+                    st.write(diagnosis.action)
+                st.caption("Catat gejala dari perangkat lain untuk membantu menentukan cakupan gangguan.")
+
         if history.pending_seconds is not None:
             st.caption(f"Gejala teramati selama {history.pending_seconds} detik. Kejadian dicatat setelah 60 detik.")
         elif history.incidents and history.incidents[-1].state in ("Berlangsung", "Menunggu konfirmasi pulih"):
             incident = history.incidents[-1]
             st.warning(f"{incident.state} sejak {incident.started_at:%H:%M:%S}.")
-        st.caption(f"Sampel terakhir {timestamps[-1]:%d/%m/%Y %H:%M:%S} · {diagnosis.title}")
-        with st.expander("Rincian pemeriksaan"):
-            st.write(f"Gateway kos {ROUTER_IP}")
-            st.dataframe([{
-                "Rute laptop": latest["route_result"],
-                "Ping router": probe_text(latest["router_result"], latest["router_ping"]),
-                "Ping 1.1.1.1": probe_text(latest["internet_result"], latest["internet_ping"]),
-                "Ping 8.8.8.8": probe_text(latest["backup_result"], latest["backup_ping"]),
-                "TCP 443": latest["tcp_result"],
-                "HTTP tes login": latest["portal_result"],
-                "HTTPS Google": latest["web_a_result"],
-                "HTTPS Cloudflare": latest["web_b_result"],
-            }], hide_index=True)
+
+        with st.expander("Rincian pengukuran terakhir"):
+            evidence = {
+                f"Router kos · {ROUTER_IP}": probe_text(latest["router_result"], latest["router_ping"]),
+                "IP pembanding 1.1.1.1": probe_text(latest["internet_result"], latest["internet_ping"]),
+                "IP pembanding 8.8.8.8": probe_text(latest["backup_result"], latest["backup_ping"]),
+                "TCP 443": probe_text(latest["tcp_result"], None),
+                "Cek halaman masuk": probe_text(latest["portal_result"], None),
+                "HTTPS Google": probe_text(latest["web_a_result"], None),
+                "HTTPS Cloudflare": probe_text(latest["web_b_result"], None),
+            }
+            st.dataframe([{"Pemeriksaan": label, "Hasil": value} for label, value in evidence.items()],
+                         hide_index=True)
     else:
         st.info("Belum ada sampel di rentang tampilan. Jalankan Mulai.cmd dan tunggu pemeriksaan pertama.")
 
